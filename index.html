@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>BudgetMate</title>
+<meta name="claude:search" content="BudgetMate — личный финансовый трекер для пары на русском языке. Записывайте доходы и расходы, планируйте месячный бюджет, ведите накопления и смотрите, сколько безопасно потратить сегодня до зарплаты. Данные хранятся в браузере (IndexedDB). Похож на мобильные приложения учёта бюджета.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#EEF1F5;--card:#fff;--tx:#14213D;--mu:#6B778C;--hero:#14213D;--ht:#F3F6FB;--ok:#238A5B;--wa:#D9761F;--bad:#CF3F3F;--ln:#DDE3EB;--ac:#2F5BEA}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0F1623;--card:#182234;--tx:#E8EDF5;--mu:#8D9AB0;--hero:#223356;--ln:#26324A;--ok:#4CC68B;--wa:#F0A04B;--bad:#F06A6A;--ac:#7C9BFF}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--tx);font:15px/1.4 Manrope,-apple-system,Helvetica,Arial,sans-serif;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+main{max-width:640px;margin:0 auto;padding:14px}h2{font-size:20px;margin:6px 0 12px}h3{font-size:15px;margin:18px 0 8px}
+.c{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}.hero{background:var(--hero);color:var(--ht);border-radius:22px;padding:20px;margin-bottom:12px}
+.big{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.1}.mu{color:var(--mu);font-size:13px}.hero .mu{color:#AFC0DE}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g .c{margin:0}.v{font-size:20px;font-weight:800}
+.ok{color:var(--ok)}.wa{color:var(--wa)}.bad{color:var(--bad)}
+.bar{height:8px;border-radius:4px;background:var(--ln);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .4s}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}.r:last-child{border:0}
+input,select,button,textarea{font:inherit;color:var(--tx)}input,select,textarea{background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:11px;width:100%;min-width:0}
+button{border:0;border-radius:12px;padding:11px 14px;background:var(--ac);color:#fff;font-weight:600;cursor:pointer}button.s{background:var(--bg);color:var(--tx)}button.d{background:none;color:var(--bad);padding:6px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;color:var(--mu);padding:10px 0;font-size:11px;border-radius:0}nav button b{display:block;font-size:20px}nav .on{color:var(--ac)}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:30px;font-size:32px;padding:0;box-shadow:0 6px 18px rgba(20,33,61,.35)}
+.sh{position:fixed;inset:0;background:rgba(10,16,28,.55);display:none;align-items:flex-end;z-index:9}.sh.on{display:flex}
+.sh>div{background:var(--card);width:100%;max-width:640px;margin:auto auto 0;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+.seg{display:flex;gap:6px;margin-bottom:10px}.seg button{flex:1;background:var(--bg);color:var(--tx)}.seg .on{background:var(--ac);color:#fff}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.amt{font-size:34px;font-weight:800;text-align:center}
+.tip{border-left:4px solid var(--wa);padding:8px 10px;margin-bottom:8px;background:var(--bg);border-radius:8px}.tip.ok{border-color:var(--ok);color:var(--tx)}
+.sc{overflow-x:auto}.tt{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;z-index:20}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BudgetMate"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#14213D"></head><body>
+<main id="v"></main><button class="fab" onclick="openF()" aria-label="Добавить">+</button>
+<nav id="nv"></nav><div class="sh" id="sh" onclick="if(event.target==this)closeF()"><div id="sf"></div></div>
+<script>
+const E=c=>(c/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const toC=s=>{const m=String(s).trim().replace(',','.').match(/^(\d*)\.?(\d{0,2})/);return m?(+m[1]||0)*100+(+((m[2]||'').padEnd(2,'0'))||0):0};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+P2(d.getMonth()+1)+'-'+P2(d.getDate());
+const T0=new Date();T0.setHours(0,0,0,0);const TD=iso(T0),MS=TD.slice(0,7),uid=()=>Math.random().toString(36).slice(2,9);
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),pct=(a,b)=>b>0?Math.round(a/b*100):0;
+let S,ok=true,tab='h',Q={q:'',w:'',c:'',m:MS},PER='m',F=null;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('budgetmate',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function load(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('k').objectStore('k').get('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){ok=false;return null}}
+async function save(){try{const d=await idb();d.transaction('k','readwrite').objectStore('k').put(S,'s')}catch(e){ok=false}}
+function seed(){
+ const G={must:['Аренда','Коммунальные услуги','Кредиты','Интернет и телефон','Транспорт'],day:['Продукты','Кафе и рестораны','Доставка еды','Бытовая химия','Личная гигиена','Одежда','Развлечения','Здоровье','Подписки','Личные деньги'],other:['Покупки для дома','Подарки','Техника','Непредвиденные расходы','Другое']};
+ const L={};
+ const cats=[{id:'inc1',n:'Зарплата',g:'inc',l:0},{id:'inc2',n:'Прочий доход',g:'inc',l:0}],ix={};
+ for(const g in G)G[g].forEach(n=>{const c={id:'c'+cats.length,n,g,l:(L[n]||0)*100};ix[n]=c.id;cats.push(c)});
+ const d=n=>MS+'-'+P2(Math.min(n,T0.getDate()));
+ const t=(ty,a,c,dd,w,n,x={})=>Object.assign({id:uid(),t:ty,a:a*100,c,d:d(dd),w,p:'card',n:n||''},x);
+ const rec=[{id:'r1',n:'Аренда',a:70000,c:ix['Аренда'],dy:2},{id:'r2',n:'Кредиты',a:23000,c:ix['Кредиты'],dy:2},{id:'r3',n:'Интернет и телефон',a:2500,c:ix['Интернет и телефон'],dy:20},{id:'r4',n:'Подписки',a:1500,c:ix['Подписки'],dy:20}];
+ const g1='g1';
+ return{ppl:['Я','Партнёр'],pd:1,save:0,start:0,cats,rec:[],goals:[],inc:[0,0],tx:[]}
+}
+const cat=i=>S.cats.find(c=>c.id==i)||{n:'Другое',g:'other',l:0,id:i};
+const mt=m=>S.tx.filter(t=>t.d.startsWith(m)),exp=a=>a.filter(t=>t.t=='exp');
+const saved=g=>sum(S.tx.filter(t=>t.t=='xf'&&t.g==g),t=>t.a);
+function K(){
+ const bal=S.start+sum(S.tx,t=>t.t=='inc'?t.a:-t.a);
+ const m=mt(MS),inc=sum(m.filter(t=>t.t=='inc'),t=>t.a),spent=sum(exp(m),t=>t.a);
+ const [y,mo]=MS.split('-').map(Number);let np=new Date(y,mo-1,Math.min(S.pd,28));if(iso(np)<=TD)np=new Date(y,mo,Math.min(S.pd,28));
+ const days=Math.max(1,Math.round((np-T0)/864e5));
+ const un=S.rec.filter(r=>!S.tx.some(t=>t.r==r.id&&t.d.startsWith(MS))&&MS+'-'+P2(Math.min(r.dy,28))<=iso(np));
+ const must=sum(un,r=>r.a),sv=Math.max(0,S.save-sum(m.filter(t=>t.t=='xf'),t=>t.a));
+ const free=bal-must-sv,daily=Math.floor(free/days),today=sum(exp(mt(TD)).filter(t=>!t.r),t=>t.a);
+ const lim=S.cats.filter(c=>c.l>0&&c.g!='inc'),L=sum(lim,c=>c.l),ls=sum(exp(m).filter(t=>lim.some(c=>c.id==t.c)),t=>t.a);
+ return{bal,inc,spent,days,must,sv,free,daily,today,L,ls,np,sav:sum(S.goals,g=>saved(g.id)),un};
+}
+function tips(k){
+ const o=[],m=exp(mt(MS)),pm=exp(mt(iso(new Date(y0(),T0.getMonth()-1,1)).slice(0,7)));
+ if(k.free<0)o.push(['wa','Денег не хватает до зарплаты: дефицит '+E(-k.free)+'. Сократите траты или перенесите накопления.']);
+ const av=sum(m.filter(t=>!t.r&&t.d>=iso(new Date(T0-13*864e5))),t=>t.a)/14;
+ if(k.free>0&&av*k.days>k.free)o.push(['wa','При текущем темпе ('+E(av)+' в день) бюджет может закончиться раньше зарплаты.']);
+ S.cats.filter(c=>c.l>0).forEach(c=>{const s=sum(m.filter(t=>t.c==c.id),t=>t.a),p=pct(s,c.l);if(p>=100)o.push(['wa','«'+c.n+'»: лимит превышен на '+E(s-c.l)+'.']);else if(p>=75)o.push(['wa','На «'+c.n+'» потрачено '+p+'% месячного бюджета.'])});
+ S.cats.forEach(c=>{const a=sum(m.filter(t=>t.c==c.id),t=>t.a),b=sum(pm.filter(t=>t.c==c.id),t=>t.a);if(b>0&&a>b*1.3&&a-b>2000)o.push(['wa','Расходы «'+c.n+'» выросли на '+pct(a-b,b)+'% к прошлому месяцу.'])});
+ o.push(['ok','До зарплаты осталось '+k.days+' дн.']);
+ S.goals.forEach(g=>{const r=g.t-saved(g.id);if(r>0){const mo=Math.max(1,Math.ceil((new Date(g.d)-T0)/2629800000));o.push(['ok','Чтобы накопить '+E(g.t)+' ('+g.n+') к '+g.d+', откладывайте по '+E(Math.ceil(r/mo))+' ежемесячно.'])}});
+ return o;
+}
+const y0=()=>T0.getFullYear();
+const NAV=[['h','⌂','Главная'],['o','≡','Операции'],['b','◔','Бюджет'],['s','◇','Накопления'],['m','⋯','Ещё']];
+function R(){$('nv').innerHTML=NAV.map(n=>`<button class="${tab==n[0]?'on':''}" onclick="tab='${n[0]}';R()"><b>${n[1]}</b>${n[2]}</button>`).join('');$('v').innerHTML=({h:H,o:O,b:B,s:G,m:M})[tab]();if(tab=='o')L();window.scrollTo(0,0)}
+const $=s=>document.getElementById(s);
+function toast(t){const e=document.createElement('div');e.className='tt';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),1800)}
+function bar(p,c){return`<div class="bar"><i style="width:${Math.min(100,p)}%;${p>=100?'background:var(--bad)':p>=75?'background:var(--wa)':c?'background:'+c:''}"></i></div>`}
+function row(t){const c=t.t=='xf'?{n:'Накопления'}:cat(t.c),w=t.w==2?'Общие':S.ppl[t.w];return`<div class="r" ${t.t=='xf'?'':`onclick="openF('${t.id}')"`}><div><b>${esc(c.n)}</b><div class="mu">${t.d.slice(5).split('-').reverse().join('.')} · ${esc(w)}${t.n?' · '+esc(t.n):''}</div></div><b class="${t.t=='inc'?'ok':''}">${t.t=='inc'?'+':t.t=='xf'?'↔ ':'−'}${E(Math.abs(t.a))}</b></div>`}
+function H(){const k=K(),neg=k.free<0,d=k.daily-k.today;
+ return`<h2>BudgetMate</h2><div class="hero"><div class="mu">${neg?'До зарплаты не хватает':'Можно потратить сегодня'}</div><div class="big ${neg?'bad':''}" ${neg?'style="color:#FFB3B3"':''}>${neg?E(-k.free):E(Math.max(0,d))}</div>
+ <div class="mu" style="margin-top:8px">${neg?'Деньги закончатся раньше зарплаты. Обязательные платежи и накопления превышают остаток.':`В среднем ${E(Math.max(0,k.daily))} в день · ${k.days} дн. до зарплаты`+(d<0?' · дневной лимит превышен на '+E(-d):'')}</div>
+ <div class="g" style="margin-top:14px"><div><div class="mu">Неделя</div><b>${E(Math.max(0,k.daily)*Math.min(7,k.days))}</b></div><div><div class="mu">Месяц по лимитам</div><b>${E(k.L-k.ls)}</b></div></div></div>
+ <div class="g"><div class="c"><div class="mu">Остаток</div><div class="v ${k.bal<0?'bad':''}">${E(k.bal)}</div></div><div class="c"><div class="mu">Накопления</div><div class="v">${E(k.sav)}</div></div>
+ <div class="c"><div class="mu">Доход за месяц</div><div class="v ok">${E(k.inc)}</div></div><div class="c"><div class="mu">Расходы за месяц</div><div class="v">${E(k.spent)}</div></div>
+ <div class="c"><div class="mu">Обязательные до зарплаты</div><div class="v">${E(k.must)}</div></div><div class="c"><div class="mu">Накопить ещё в этом месяце</div><div class="v">${E(k.sv)}</div></div></div>
+ <div class="c" style="margin-top:12px"><b>Бюджет месяца</b> <span class="mu">${E(k.ls)} из ${E(k.L)}</span>${bar(pct(k.ls,k.L))}</div>
+ <h3>Подсказки</h3>${tips(k).slice(0,5).map(t=>`<div class="tip ${t[0]}">${t[1]}</div>`).join('')}
+ <h3>Последние операции</h3><div class="c">${S.tx.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,8).map(row).join('')||'<div class="mu">Нажмите +, чтобы добавить первую операцию.</div>'}</div>`}
+function O(){return`<h2>Операции</h2><input id="q" placeholder="Поиск по комментарию и категории" value="${esc(Q.q)}" oninput="Q.q=this.value;L()"><div class="f" style="margin-top:8px"><input type="month" value="${Q.m}" onchange="Q.m=this.value;L()"><select onchange="Q.w=this.value;L()"><option value="">Все</option>${S.ppl.map((p,i)=>`<option value="${i}">${esc(p)}</option>`).join('')}<option value="2">Общие</option></select></div>
+ <select onchange="Q.c=this.value;L()"><option value="">Все категории</option>${S.cats.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('')}</select><div class="c" id="lst" style="margin-top:12px"></div>`}
+function L(){const q=Q.q.toLowerCase(),a=S.tx.filter(t=>(!Q.m||t.d.startsWith(Q.m))&&(Q.w===''||t.w==Q.w)&&(!Q.c||t.c==Q.c)&&(!q||(t.n+cat(t.c).n).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d));
+ $('lst').innerHTML=a.map(row).join('')||'<div class="mu">Ничего не найдено. Измените фильтры.</div>'}
+const num=v=>(v/100).toFixed(2);
+function B(){const k=K(),inc=sum(S.inc,x=>x),al=sum(S.cats.filter(c=>c.g!='inc'),c=>c.l)+S.save,m=exp(mt(MS));
+ const gr={must:'Обязательные',day:'Повседневные',other:'Прочее'};
+ return`<h2>Бюджет</h2><div class="c"><b>Доходы в месяц</b>${S.ppl.map((p,i)=>`<div class="r"><span>${esc(p)}</span><input style="width:130px" inputmode="decimal" value="${num(S.inc[i])}" onchange="S.inc[${i}]=toC(this.value);sv()"></div>`).join('')}
+ <div class="r"><span>День зарплаты</span><input style="width:130px" type="number" min="1" max="28" value="${S.pd}" onchange="S.pd=Math.min(28,Math.max(1,+this.value||1));sv()"></div>
+ <div class="r"><span>Накопления в месяц</span><input style="width:130px" inputmode="decimal" value="${num(S.save)}" onchange="S.save=toC(this.value);sv()"></div>
+ <div class="r"><span>Начальный остаток</span><input style="width:130px" inputmode="decimal" value="${num(S.start)}" onchange="S.start=toC(this.value);sv()"></div>
+ <div class="${inc-al<0?'bad':'ok'}" style="margin-top:6px">${inc-al<0?'Лимиты и накопления превышают доход на '+E(al-inc):'Не распределено: '+E(inc-al)}</div></div>
+ ${Object.keys(gr).map(g=>`<h3>${gr[g]}</h3><div class="c">${S.cats.filter(c=>c.g==g).map(c=>{const s=sum(m.filter(t=>t.c==c.id),t=>t.a),p=pct(s,c.l);return`<div style="padding:8px 0"><div class="r" style="border:0;padding:0"><span>${esc(c.n)}</span><span><input style="width:100px;display:inline" inputmode="decimal" value="${num(c.l)}" onchange="cat('${c.id}').l=toC(this.value);sv()"> <button class="d" onclick="delC('${c.id}')">✕</button></span></div>
+ <div class="mu ${c.l&&s>c.l?'bad':''}">Потрачено ${E(s)} · ${c.l?'остаток '+E(c.l-s)+' · '+p+'%':'без лимита'}</div>${c.l?bar(p):''}</div>`}).join('')}</div>`).join('')}
+ <div class="c"><b>Новая категория</b><div class="f" style="margin-top:8px"><input id="nc" placeholder="Название"><select id="ng"><option value="must">Обязательные</option><option value="day">Повседневные</option><option value="other">Прочее</option></select></div><button onclick="addC()">Добавить категорию</button></div>
+ <h3>Регулярные платежи</h3><div class="c">${S.rec.map(r=>{const done=S.tx.some(t=>t.r==r.id&&t.d.startsWith(MS));return`<div class="r"><div><b>${esc(r.n)}</b><div class="mu">каждый месяц, ${r.dy}-го · ${E(r.a)} · ${done?'оплачено в этом месяце':'запланировано'}</div></div><span>${done?'':`<button class="s" onclick="pay('${r.id}')">Провести</button>`}<button class="d" onclick="S.rec=S.rec.filter(x=>x.id!='${r.id}');sv()">✕</button></span></div>`}).join('')||'<div class="mu">Отметьте «Регулярная» при добавлении операции.</div>'}</div>`}
+function sv(){save();R()}
+function addC(){const n=$('nc').value.trim();if(!n)return toast('Введите название');S.cats.push({id:'c'+uid(),n,g:$('ng').value,l:0});sv()}
+function delC(i){if(cat(i).n=='Другое')return toast('Эту категорию удалить нельзя');const o=S.cats.find(c=>c.n=='Другое');S.tx.forEach(t=>{if(t.c==i)t.c=o.id});S.rec.forEach(r=>{if(r.c==i)r.c=o.id});S.cats=S.cats.filter(c=>c.id!=i);sv()}
+function pay(i){const r=S.rec.find(x=>x.id==i);S.tx.push({id:uid(),t:'exp',a:r.a,c:r.c,d:TD,w:2,p:'card',n:r.n,r:r.id});sv();toast('Платёж проведён')}
+function G(){const hist=S.tx.filter(t=>t.t=='xf').sort((a,b)=>b.d.localeCompare(a.d)).slice(0,10);
+ return`<h2>Накопления</h2>${S.goals.map(g=>{const s=saved(g.id),p=pct(s,g.t),mo=Math.max(1,Math.ceil((new Date(g.d)-T0)/2629800000)),rec=Math.max(0,Math.ceil((g.t-s)/mo));
+ return`<div class="c"><div class="r" style="border:0"><b>${esc(g.n)}</b><button class="d" onclick="delG('${g.id}')">✕</button></div><div class="v">${E(s)} <span class="mu">из ${E(g.t)} · ${p}%</span></div>${bar(p,'var(--ac)')}
+ <div class="mu">К ${g.d}: ${rec?'откладывайте по '+E(rec)+' в месяц':'цель достигнута'}</div><div class="f" style="margin-top:10px"><input id="a${g.id}" inputmode="decimal" placeholder="Сумма, €"><span style="display:flex;gap:6px"><button onclick="xf('${g.id}',1)">+</button><button class="s" onclick="xf('${g.id}',-1)">−</button></span></div></div>`}).join('')}
+ <div class="c"><b>Новая цель</b><div class="f" style="margin-top:8px"><input id="gn" placeholder="Название"><input id="gt" inputmode="decimal" placeholder="Сумма, €"></div><input id="gd" type="date" value="${iso(new Date(y0()+1,T0.getMonth(),1))}" style="margin-bottom:8px"><button onclick="addG()">Создать цель</button></div>
+ <h3>История</h3><div class="c">${hist.map(t=>`<div class="r"><div><b>${esc((S.goals.find(g=>g.id==t.g)||{n:'Цель удалена'}).n)}</b><div class="mu">${t.d} · ${t.a<0?'снятие':'пополнение'}</div></div><span><b>${E(Math.abs(t.a))}</b> <button class="d" onclick="S.tx=S.tx.filter(x=>x.id!='${t.id}');sv()">✕</button></span></div>`).join('')||'<div class="mu">Пока пусто.</div>'}</div>`}
+function xf(g,s){const a=toC($('a'+g).value);if(!a)return toast('Введите сумму');if(s<0&&a>saved(g))return toast('В цели нет столько денег');if(s>0&&a>K().bal)return toast('Недостаточно свободных денег');S.tx.push({id:uid(),t:'xf',a:a*s,c:'',d:TD,w:2,p:'card',n:'',g});sv()}
+function addG(){const n=$('gn').value.trim(),t=toC($('gt').value);if(!n||!t)return toast('Укажите название и сумму');S.goals.push({id:'g'+uid(),n,t,d:$('gd').value||TD});sv()}
+function delG(i){if(saved(i)!=0)return toast('Сначала снимите деньги с цели');S.goals=S.goals.filter(g=>g.id!=i);sv()}
+function M(){const k=K(),days={w:7,m:30,q:91,h:182,y:365},mp={w:'Неделя',m:'Месяц',q:'3 месяца',h:'6 месяцев',y:'Год'};
+ const from=iso(new Date(T0-(days[PER]-1)*864e5)),a=S.tx.filter(t=>t.d>=from&&t.d<=TD),e=exp(a),ex=sum(e,t=>t.a),inc=sum(a.filter(t=>t.t=='inc'),t=>t.a);
+ const by={};e.forEach(t=>by[t.c]=(by[t.c]||0)+t.a);const top=Object.entries(by).sort((x,y)=>y[1]-x[1]).slice(0,6);
+ const pw=[0,1,2].map(w=>sum(e.filter(t=>t.w==w),t=>t.a));
+ const pts=[];let b=S.start+sum(S.tx.filter(t=>t.d<from),t=>t.t=='inc'?t.a:-t.a);for(let i=0;i<days[PER];i+=Math.ceil(days[PER]/30)){const d=iso(new Date(T0-(days[PER]-1-i)*864e5));b=S.start+sum(S.tx.filter(t=>t.d<=d),t=>t.t=='inc'?t.a:-t.a);pts.push(b)}
+ const mn=Math.min(...pts),mx=Math.max(...pts),sp=mx-mn||1,pl=pts.map((v,i)=>(i*300/Math.max(1,pts.length-1)).toFixed(1)+','+(70-(v-mn)/sp*60).toFixed(1)).join(' ');
+ return`<h2>Ещё</h2><div class="seg">${Object.keys(mp).map(x=>`<button class="${PER==x?'on':''}" onclick="PER='${x}';R()">${mp[x]}</button>`).join('')}</div>
+ <div class="g"><div class="c"><div class="mu">Доходы</div><div class="v ok">${E(inc)}</div></div><div class="c"><div class="mu">Расходы</div><div class="v">${E(ex)}</div></div><div class="c"><div class="mu">Средний день</div><div class="v">${E(ex/days[PER])}</div></div><div class="c"><div class="mu">Сальдо</div><div class="v ${inc-ex<0?'bad':'ok'}">${E(inc-ex)}</div></div></div>
+ <h3>Баланс</h3><div class="c"><svg viewBox="0 0 300 80" width="100%" height="90"><polyline points="${pl}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round"/></svg><div class="mu">от ${E(mn)} до ${E(mx)}</div></div>
+ <h3>Расходы по категориям</h3><div class="c">${top.map(([c,v])=>`<div><div class="r" style="border:0;padding:4px 0"><span>${esc(cat(c).n)}</span><b>${E(v)}</b></div>${bar(pct(v,ex),'var(--ac)')}</div>`).join('')||'<div class="mu">Нет расходов за период.</div>'}</div>
+ <h3>Кто тратил</h3><div class="c">${S.ppl.map((p,i)=>`<div class="r"><span>${esc(p)}</span><b>${E(pw[i])}</b></div>`).join('')}<div class="r"><span>Общие</span><b>${E(pw[2])}</b></div></div>
+ <h3>Профили</h3><div class="c f">${S.ppl.map((p,i)=>`<input value="${esc(p)}" onchange="S.ppl[${i}]=this.value||'Без имени';sv()">`).join('')}</div>
+ <h3>Данные</h3><div class="c"><div class="mu" style="margin-bottom:8px">Всё хранится на этом устройстве${ok?'':' (хранилище недоступно: данные не сохранятся)'}. Скопируйте копию в надёжное место или вставьте её сюда для восстановления.</div>
+ <div class="f"><button class="s" onclick="ex('json')">Копия JSON</button><button class="s" onclick="ex('csv')">Таблица CSV</button></div><textarea id="bk" rows="5" placeholder="Здесь появится копия. Для восстановления вставьте JSON"></textarea>
+ <div class="f" style="margin-top:8px"><button onclick="imp()">Восстановить</button><button class="d" onclick="rst()">Сбросить всё</button></div></div>`}
+function ex(f){let s=f=='json'?JSON.stringify(S):'дата;тип;категория;сумма;кто;оплата;комментарий\n'+S.tx.map(t=>[t.d,t.t,t.t=='xf'?'Накопления':cat(t.c).n,(t.a/100).toFixed(2),t.w==2?'Общие':S.ppl[t.w],t.p,'"'+(t.n||'').replace(/"/g,'""')+'"'].join(';')).join('\n');$('bk').value=s;$('bk').select();try{navigator.clipboard.writeText(s).then(()=>toast('Скопировано'))}catch(e){}}
+function imp(){try{const d=JSON.parse($('bk').value);if(!d.tx||!d.cats)throw 0;S=d;sv();toast('Данные восстановлены')}catch(e){toast('Неверный формат JSON')}}
+let rs=0;function rst(){if(!rs++){toast('Нажмите ещё раз для сброса');setTimeout(()=>rs=0,3000);return}S=seed();sv();rs=0}
+function openF(i){const t=i&&S.tx.find(x=>x.id==i);F=t?{...t,a:num(t.a),id:t.id}:{t:'exp',a:'',c:S.cats.find(c=>c.n=='Продукты').id,d:TD,w:2,p:'card',n:'',r:0,id:0};drawF();$('sh').classList.add('on');setTimeout(()=>$('fa').focus(),50)}
+function closeF(){$('sh').classList.remove('on')}
+function drawF(){const cs=S.cats.filter(c=>F.t=='inc'?c.g=='inc':c.g!='inc');if(!cs.some(c=>c.id==F.c))F.c=cs[0].id;
+ $('sf').innerHTML=`<div class="seg"><button class="${F.t=='exp'?'on':''}" onclick="F.t='exp';drawF()">Расход</button><button class="${F.t=='inc'?'on':''}" onclick="F.t='inc';drawF()">Доход</button></div>
+ <input id="fa" class="amt" inputmode="decimal" placeholder="0,00 €" value="${F.a}" oninput="F.a=this.value"><div class="f" style="margin-top:10px"><select onchange="F.c=this.value">${cs.map(c=>`<option value="${c.id}" ${c.id==F.c?'selected':''}>${esc(c.n)}</option>`).join('')}</select><input type="date" value="${F.d}" onchange="F.d=this.value||TD"></div>
+ <div class="seg">${[...S.ppl,'Общий'].map((p,i)=>`<button class="${F.w==i?'on':''}" onclick="F.w=${i};drawF()">${esc(p)}</button>`).join('')}</div>
+ <div class="f"><select onchange="F.p=this.value">${[['card','Карта'],['cash','Наличные'],['other','Другое']].map(x=>`<option value="${x[0]}" ${F.p==x[0]?'selected':''}>${x[1]}</option>`).join('')}</select><input placeholder="Комментарий" value="${esc(F.n)}" oninput="F.n=this.value"></div>
+ ${F.id?'':`<label class="mu" style="display:block;margin-bottom:10px"><input type="checkbox" style="width:auto" onchange="F.r=this.checked"> Регулярная (каждый месяц)</label>`}
+ <div class="f"><button onclick="subF()">Сохранить</button>${F.id?'<button class="d" onclick="delT()">Удалить</button>':'<button class="s" onclick="closeF()">Отмена</button>'}</div>`}
+function subF(){const a=toC(F.a);if(!a)return toast('Введите сумму');const o={t:F.t,a,c:F.c,d:F.d,w:F.w,p:F.p,n:F.n.trim()};
+ if(F.id){const t=S.tx.find(x=>x.id==F.id);Object.assign(t,o)}else{const t={id:uid(),...o};if(F.r){const r={id:uid(),n:o.n||cat(o.c).n,a,c:o.c,dy:+o.d.slice(8)};S.rec.push(r);t.r=r.id}S.tx.push(t)}
+ closeF();sv();toast('Сохранено')}
+function delT(){S.tx=S.tx.filter(x=>x.id!=F.id);closeF();sv()}
+(async()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}S=await load();if(!S){S=seed();save()}R()})();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
